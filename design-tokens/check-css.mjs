@@ -7,8 +7,11 @@
 //   gradient      — *-gradient() in any background
 //   blur          — filter: blur(), backdrop-filter, mix-blend-mode, background-blend-mode
 //   alpha-bg      — background(-color) with an alpha below 1 (rgba/hsla/#rrggbbaa), except transparent
-// Ratchet rule:
+// Ratchet rules:
 //   hex           — color literals outside the tokens sheet may only go down per file
+//   canvas        — max-width / horizontal padding written as a px literal outside the tokens sheet: the 402 canvas and
+//                   its gutter are tokens, a component never sets its own (元要求-页面与视觉 MV29; 11-10 the /cita/ hero
+//                   shipped max-width: 560px)
 //
 // Existing violations live in a baseline file; counts may fall, never rise.
 // Usage: check-css.mjs --baseline <file.json> [--update-baseline] <css files...>
@@ -27,6 +30,8 @@ if (!baselinePath || files.length === 0) {
 const TRANSIENT = /:(hover|active|focus|focus-visible|focus-within)\b/;
 const ALPHA = /(rgba|hsla)\(([^)]*)\)|#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b/g;
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
+const CANVAS_PROP = /^(max-width|padding-inline|padding-inline-start|padding-inline-end|padding-left|padding-right)$/;
+const PX = /(?<![\w.-])(?!0px)\d+(?:\.\d+)?px\b/;
 
 function alphaBelowOne(value) {
   for (const m of value.matchAll(ALPHA)) {
@@ -79,7 +84,7 @@ function* declarations(css) {
 function scan(file) {
   const css = readFileSync(file, 'utf8');
   const isTokens = /design-tokens\/tokens\.css$|\/tokens\.css$/.test(file);
-  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], hex: [] };
+  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], hex: [], canvas: [] };
   for (const d of declarations(css)) {
     const inKeyframes = d.ctx.some((c) => /^@(-webkit-)?keyframes\b/.test(c));
     const selector = d.ctx[d.ctx.length - 1] || '';
@@ -94,6 +99,8 @@ function scan(file) {
     if (/^(-webkit-)?backdrop-filter$|^mix-blend-mode$|^background-blend-mode$/.test(d.prop) && !/^(none|normal)$/i.test(d.value)) found.blur.push(where);
     if ((d.prop === 'background' || d.prop === 'background-color') && alphaBelowOne(d.value) && !TRANSIENT.test(selector)) found['alpha-bg'].push(where);
     if (!isTokens) { const n = (d.value.match(HEX) || []).length; for (let k = 0; k < n; k++) found.hex.push(where); }
+    const listIndent = d.prop !== 'max-width' && /(^|[\s>+~,])(ol|ul|li|dl|dd)(\.[\w-]+)*\s*$/.test(selector); // a list's marker indent, not a gutter
+    if (!isTokens && !listIndent && CANVAS_PROP.test(d.prop) && PX.test(d.value.replace(/var\([^)]*\)/g, ''))) found.canvas.push(where);
   }
   return found;
 }
