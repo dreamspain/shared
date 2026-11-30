@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * Live visual clarity gate (shared by tiehoy-web and sclt.es releases).
- * Renders each page at 402×874 in Playwright Chromium (consumer provides @playwright/test) and runs
- * clarityProbe: translucent elements, gradient backgrounds, text under 4.5:1, accent-coloured elements (≤ 10 or the
- * page's baseline, DP04). Counts per page ratchet
- * against the consumer's baseline; a rise exits 1 so the release phase fails (and rolls back / alerts).
+ * Renders each page at 402×874, devicePixelRatio 3 (the phones zhiyi reads on), in Playwright Chromium (consumer
+ * provides @playwright/test) and runs clarityProbe: translucent elements, gradient backgrounds, text under 4.5:1, blur
+ * and colour families. Translucent / gradient / contrast ratchet against the consumer's baseline; blur and more than
+ * 4 colour families take no baseline — any hit fails (zhiyi 11-30 «绝对不允许模糊的存在，一点也不允许»; 元要求-页面与视觉
+ * §五 «≤4 色系»). A failure exits 1 so the release phase fails (and rolls back / alerts).
  *
  * --pages  JSON list of { "path": "/tie/" } or { "id": "loteNotify", "lang": "es", "params": {...} }
  *          (ids resolve through this package's route contract, so renames never break the list)
@@ -29,10 +30,10 @@ const pages = JSON.parse(readFileSync(resolve(pagesFile), 'utf8'));
 const baseline = existsSync(resolve(baselineFile)) ? JSON.parse(readFileSync(resolve(baselineFile), 'utf8')) : {};
 const next = {};
 const failures = [];
-const ACCENT_BUDGET = 10;
+const ZERO = new Set(['blur', 'families']); // no baseline, no ratchet: zero is the only pass
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 402, height: 874 } });
+  const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 });
   for (const entry of pages) {
     const path = entry.path ?? pathFor(entry.id, entry.lang, entry.params);
     const key = entry.path ?? `${entry.id}:${entry.lang}`;
@@ -42,9 +43,7 @@ try {
     const found = await page.evaluate(clarityProbe);
     next[key] = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length]));
     for (const [rule, hits] of Object.entries(found)) {
-      // accent (DP04): up to ACCENT_BUDGET per page is the design budget, not a violation; above it the page's own
-      // baseline ratchets (only falls) — a page first measured above 10 is locked there, never allowed to rise.
-      const allowed = rule === 'accent' ? Math.max(ACCENT_BUDGET, baseline[key]?.accent ?? 0) : baseline[key]?.[rule] ?? 0;
+      const allowed = ZERO.has(rule) ? 0 : baseline[key]?.[rule] ?? 0;
       if (hits.length > allowed) failures.push(`${rule} ${url}: ${hits.length} > baseline ${allowed}\n    ${hits.slice(0, 6).join('\n    ')}`);
     }
   }
