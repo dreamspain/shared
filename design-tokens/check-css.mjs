@@ -7,6 +7,8 @@
 //   gradient      — *-gradient() in any background
 //   blur          — filter: blur(), backdrop-filter, mix-blend-mode, background-blend-mode
 //   alpha-bg      — background(-color) with an alpha below 1 (rgba/hsla/#rrggbbaa), except transparent
+//   tiny-font     — a font size under 12px (font-size, or the size in the font shorthand): zhiyi 11-30 «绝对不允许模糊的
+//                   存在，一点也不允许»; 8.6-11.5px labels, badges and footers read as blur on a phone
 // Ratchet rules:
 //   hex           — color literals outside the tokens sheet may only go down per file
 //   canvas        — max-width / horizontal padding written as a px literal outside the tokens sheet: the 402 canvas and
@@ -107,7 +109,7 @@ function families(hexes) {
 function scan(file) {
   const css = readFileSync(file, 'utf8');
   const isTokens = /design-tokens\/tokens\.css$|\/tokens\.css$/.test(file);
-  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], hex: [], canvas: [], families: [] };
+  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], 'tiny-font': [], hex: [], canvas: [], families: [] };
   for (const d of declarations(css)) {
     const inKeyframes = d.ctx.some((c) => /^@(-webkit-)?keyframes\b/.test(c));
     const selector = d.ctx[d.ctx.length - 1] || '';
@@ -118,6 +120,10 @@ function scan(file) {
       if (v > 0 && v < 1 && !inKeyframes && !TRANSIENT.test(selector)) found.translucency.push(where);
     }
     if (d.prop.startsWith('background') && /gradient\(/i.test(d.value)) found.gradient.push(where);
+    if (d.prop === 'font-size' || d.prop === 'font') {
+      const sizes = d.prop === 'font-size' ? [...d.value.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)px/g)] : [d.value.match(/(?<![\w.])(\d+(?:\.\d+)?)px/)].filter(Boolean);
+      if (sizes.some((m) => Number(m[1]) > 0 && Number(m[1]) < 12)) found['tiny-font'].push(where);
+    }
     if ((d.prop === 'filter' || d.prop === '-webkit-filter') && /blur\(/i.test(d.value)) found.blur.push(where);
     if (/^(-webkit-)?backdrop-filter$|^mix-blend-mode$|^background-blend-mode$/.test(d.prop) && !/^(none|normal)$/i.test(d.value)) found.blur.push(where);
     if ((d.prop === 'background' || d.prop === 'background-color') && alphaBelowOne(d.value) && !TRANSIENT.test(selector)) found['alpha-bg'].push(where);
