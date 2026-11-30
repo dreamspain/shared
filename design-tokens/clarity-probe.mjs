@@ -10,6 +10,8 @@
 //   families    — colour families the page paints (text, background, border, SVG fill/stroke): neutrals (chroma <
 //                 0.1; brand orchid #76506c is 0.149, a colour) are one, hues within 25° are one. A page may paint at most FAMILY_LIMIT (元要求-页面与视觉 §五,
 //                 zhiyi 11-30 «≤4 色系»); above it every family is listed. How often a family is used is not capped.
+//                 A third-party brand mark keeps its owner's colours and is not counted: the consumer tags it
+//                 [data-brand-mark] (zhiyi 11-30 «要遵守人家原来的色彩…不可硬改»: Chrome's four colours, the App Store mark).
 // Returns { translucent, gradient, contrast, blur, families } arrays of short descriptors.
 export function clarityProbe() {
   const parse = (c) => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b, a = 1] = m.map(Number); return { r, g, b, a }; };
@@ -36,9 +38,10 @@ export function clarityProbe() {
     if (op > 0 && op < 1 && r.width * r.height >= 400 && !e.matches(':hover, :active, :focus')) out.translucent.push(`${name(e)} opacity ${op}`);
     if (/gradient\(/.test(s.backgroundImage)) out.gradient.push(name(e));
     const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-    paint(s.backgroundColor, e);
-    for (const side of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none') paint(s[`border${side}Color`], e);
-    if (e.closest('svg')) { if (s.fill !== 'none') paint(s.fill, e); if (s.stroke !== 'none') paint(s.stroke, e); }
+    const brand = e.closest('[data-brand-mark]');
+    if (!brand) paint(s.backgroundColor, e);
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) if (!brand && parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none') paint(s[`border${side}Color`], e);
+    if (e.closest('svg') && !brand) { if (s.fill !== 'none') paint(s.fill, e); if (s.stroke !== 'none') paint(s.stroke, e); }
     if (translucent(s.backgroundColor)) out.blur.push(`${name(e)} background ${s.backgroundColor}`);
     if (s.filter !== 'none') out.blur.push(`${name(e)} filter ${s.filter}`);
     if (s.backdropFilter && s.backdropFilter !== 'none') out.blur.push(`${name(e)} backdrop-filter ${s.backdropFilter}`);
@@ -54,7 +57,7 @@ export function clarityProbe() {
     if (parseFloat(s.fontSize) < 12) out.blur.push(`${name(e)} "${e.textContent.trim().slice(0, 20)}" ${s.fontSize}`);
     if (parseInt(s.fontWeight, 10) < 400) out.blur.push(`${name(e)} "${e.textContent.trim().slice(0, 20)}" weight ${s.fontWeight}`);
     if (e.closest('svg')) continue;
-    paint(s.color, e);
+    if (!brand) paint(s.color, e);
     const fg = parse(s.color); if (!fg || fg.a === 0) continue;
     const size = parseFloat(s.fontSize); const bold = parseInt(s.fontWeight, 10) >= 700;
     const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
