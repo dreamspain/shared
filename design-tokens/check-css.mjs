@@ -12,6 +12,9 @@
 //   canvas        — max-width / horizontal padding written as a px literal outside the tokens sheet: the 402 canvas and
 //                   its gutter are tokens, a component never sets its own (元要求-页面与视觉 MV29; 11-10 the /cita/ hero
 //                   shipped max-width: 560px)
+//   families      — colour families a stylesheet paints beyond 4 (元要求-页面与视觉 §五 «一页不超过 4 个色系», 11-30):
+//                   literal hex colours outside tokens.css; neutrals (chroma < 0.1) are one family, chromatic colours
+//                   within 25° of hue are one. Same count as the drafts gate and the mail checks.
 //
 // Existing violations live in a baseline file; counts may fall, never rise.
 // Usage: check-css.mjs --baseline <file.json> [--update-baseline] <css files...>
@@ -81,10 +84,30 @@ function* declarations(css) {
   }
 }
 
+const MAX_FAMILIES = 4;
+function families(hexes) {
+  let neutral = false; const hues = [];
+  for (const raw of new Set(hexes.map((h) => h.slice(1).toLowerCase()))) {
+    if (raw.length !== 3 && raw.length !== 6) continue;
+    const h = raw.length === 3 ? [...raw].map((c) => c + c).join('') : raw;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    const mx = Math.max(r, g, b); const d = mx - Math.min(r, g, b);
+    if (d < 0.1) { neutral = true; continue; }
+    const hue = ((mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4)) + 360) % 360;
+    hues.push([hue, '#' + h]);
+  }
+  const fams = [];
+  for (const [hue, h] of hues.sort((a, b) => a[0] - b[0])) {
+    const f = fams.find((x) => Math.min(Math.abs(hue - x[0]), 360 - Math.abs(hue - x[0])) <= 25);
+    if (f) f[1].push(h); else fams.push([hue, [h]]);
+  }
+  return [...(neutral ? ['neutral'] : []), ...fams.map((f) => f[1].join('/'))];
+}
+
 function scan(file) {
   const css = readFileSync(file, 'utf8');
   const isTokens = /design-tokens\/tokens\.css$|\/tokens\.css$/.test(file);
-  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], hex: [], canvas: [] };
+  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], hex: [], canvas: [], families: [] };
   for (const d of declarations(css)) {
     const inKeyframes = d.ctx.some((c) => /^@(-webkit-)?keyframes\b/.test(c));
     const selector = d.ctx[d.ctx.length - 1] || '';
@@ -101,6 +124,10 @@ function scan(file) {
     if (!isTokens) { const n = (d.value.match(HEX) || []).length; for (let k = 0; k < n; k++) found.hex.push(where); }
     const listIndent = d.prop !== 'max-width' && /(^|[\s>+~,])(ol|ul|li|dl|dd)(\.[\w-]+)*\s*$/.test(selector); // a list's marker indent, not a gutter
     if (!isTokens && !listIndent && CANVAS_PROP.test(d.prop) && PX.test(d.value.replace(/var\([^)]*\)/g, ''))) found.canvas.push(where);
+  }
+  if (!isTokens) {
+    const fams = families(css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) || []);
+    if (fams.length > MAX_FAMILIES) for (const f of fams.slice(MAX_FAMILIES)) found.families.push(`${file}: ${fams.length} colour families (${fams.join(' ')}) — over 4: ${f}`);
   }
   return found;
 }
