@@ -10,8 +10,9 @@
  * --pages  JSON list of { "path": "/tie/" } or { "id": "loteNotify", "lang": "es", "params": {...} }
  *          (ids resolve through this package's route contract, so renames never break the list)
  * --spacing  also run spacingProbe (padding / block margins / gaps on the --tie-space-* scale), ratcheting per page
- *           (tiehoy-web; zhiyi apply 2026-12-06).
- * Usage: live-gate.mjs --origin <url> --pages <pages.json> --baseline <baseline.json> [--spacing] [--update-baseline]
+ *           (tiehoy-web; zhiyi apply 2026-12-06). --spacing-only runs spacingProbe alone (an all-page-types list whose
+ *           pages the clarity rules have not been baselined on).
+ * Usage: live-gate.mjs --origin <url> --pages <pages.json> --baseline <baseline.json> [--spacing | --spacing-only] [--update-baseline]
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -25,7 +26,7 @@ const origin = (argOf('--origin') || '').replace(/\/$/, '');
 const pagesFile = argOf('--pages');
 const baselineFile = argOf('--baseline');
 if (!origin || !pagesFile || !baselineFile) {
-  console.error('usage: live-gate.mjs --origin <url> --pages <pages.json> --baseline <baseline.json> [--spacing] [--update-baseline]');
+  console.error('usage: live-gate.mjs --origin <url> --pages <pages.json> --baseline <baseline.json> [--spacing | --spacing-only] [--update-baseline]');
   process.exit(2);
 }
 const pages = JSON.parse(readFileSync(resolve(pagesFile), 'utf8'));
@@ -42,8 +43,9 @@ try {
     const url = origin + path;
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     await page.waitForTimeout(2500);
-    const found = await page.evaluate(clarityProbe);
-    if (args.includes('--spacing')) Object.assign(found, await page.evaluate(spacingProbe));
+    const spacingOnly = args.includes('--spacing-only');
+    const found = spacingOnly ? {} : await page.evaluate(clarityProbe);
+    if (spacingOnly || args.includes('--spacing')) Object.assign(found, await page.evaluate(spacingProbe));
     next[key] = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length]));
     for (const [rule, hits] of Object.entries(found)) {
       const allowed = ZERO.has(rule) ? 0 : baseline[key]?.[rule] ?? 0;
