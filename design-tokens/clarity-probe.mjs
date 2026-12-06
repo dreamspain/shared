@@ -83,11 +83,29 @@ export function clarityProbe() {
 // Rendered spacing probe (opt-in: live-gate --spacing; zhiyi apply 2026-12-06, 元要求-页面与视觉 §五): every visible
 // element's padding, block margins and flex/grid gaps must be a step of the spacing scale (tokens.css --tie-space-*).
 // Inline margins are skipped (auto centring resolves to arbitrary px). 0 and 1px (hairline offset) pass.
-// Returns { spacing } — one descriptor per off-scale value.
+// stack — the page's top-level blocks (the first element under <main> with two or more children, and every .th-stack):
+//   the space between two adjacent blocks must be one semantic step (--tie-space-block / --tie-space-section, read from
+//   the page's own tokens) or 0; any other gap is listed. The page container owns this space (th-stack).
+// Returns { spacing, stack } — one descriptor per off-scale value / off-rhythm gap.
 export function spacingProbe() {
   const SCALE = new Set([0, 1, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80]);
   const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : ''}`;
-  const out = { spacing: [] };
+  const out = { spacing: [], stack: [] };
+  const root = getComputedStyle(document.documentElement);
+  const step = (v) => parseFloat(root.getPropertyValue(v)) || NaN;
+  const RHYTHM = new Set([0, step('--tie-space-block'), step('--tie-space-section')]);
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && getComputedStyle(e).display !== 'none'; };
+  const containers = new Set(document.querySelectorAll('.th-stack'));
+  let top = document.querySelector('main');
+  while (top && [...top.children].filter(shown).length === 1) top = [...top.children].find(shown);
+  if (top) containers.add(top);
+  for (const c of containers) {
+    const kids = [...c.children].filter(shown);
+    for (let i = 1; i < kids.length; i++) {
+      const gap = Math.round(kids[i].getBoundingClientRect().top - kids[i - 1].getBoundingClientRect().bottom);
+      if (!RHYTHM.has(gap)) out.stack.push(`${name(c)}: ${name(kids[i - 1])} → ${name(kids[i])} ${gap}px`);
+    }
+  }
   for (const e of document.querySelectorAll('body *')) {
     if (e.closest('svg') || e.closest('[data-brand-mark]')) continue;
     const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
