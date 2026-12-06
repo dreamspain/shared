@@ -42,6 +42,26 @@
   --tie-serif: Georgia, "Times New Roman", serif;
   --tie-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
   --tie-label: 700 12px/1.45 Arial, sans-serif;
+
+  /* Spacing (zhiyi apply 2026-12-06, 元要求-页面与视觉 §五): margins, paddings and gaps take only these steps —
+     8-point grid with 4 and 2 for fine work (Material 8dp grid; scale after IBM Carbon). 0 and a 1px hairline offset
+     are the only literals left; em stays for type-relative space. Gate: check-css --spacing, live-gate --spacing. */
+  --tie-space-2: 2px;
+  --tie-space-4: 4px;
+  --tie-space-8: 8px;
+  --tie-space-12: 12px;
+  --tie-space-16: 16px;
+  --tie-space-24: 24px;
+  --tie-space-32: 32px;
+  --tie-space-40: 40px;
+  --tie-space-48: 48px;
+  --tie-space-64: 64px;
+  --tie-space-80: 80px;
+  /* Semantic: the same relation has the same space on every page. */
+  --tie-space-page-top: var(--tie-space-32);   /* sticky nav → the page's first element */
+  --tie-space-title-lead: var(--tie-space-8);  /* page title → its subtitle */
+  --tie-space-block: var(--tie-space-24);      /* between blocks of one group */
+  --tie-space-section: var(--tie-space-48);    /* between groups */
 }
 
 /* Browsers render disabled controls translucent (Chrome: select:disabled { opacity: .7 }).

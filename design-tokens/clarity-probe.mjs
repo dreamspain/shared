@@ -79,3 +79,26 @@ export function clarityProbe() {
   if (all.length > FAMILY_LIMIT) out.families = all;
   return out;
 }
+
+// Rendered spacing probe (opt-in: live-gate --spacing; zhiyi apply 2026-12-06, 元要求-页面与视觉 §五): every visible
+// element's padding, block margins and flex/grid gaps must be a step of the spacing scale (tokens.css --tie-space-*).
+// Inline margins are skipped (auto centring resolves to arbitrary px). 0 and 1px (hairline offset) pass.
+// Returns { spacing } — one descriptor per off-scale value.
+export function spacingProbe() {
+  const SCALE = new Set([0, 1, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80]);
+  const name = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : ''}`;
+  const out = { spacing: [] };
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.closest('svg') || e.closest('[data-brand-mark]')) continue;
+    const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    if (r.width === 0 || r.height === 0 || s.display === 'none' || s.visibility === 'hidden') continue;
+    const props = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'marginTop', 'marginBottom'];
+    if (/flex|grid/.test(s.display)) props.push('rowGap', 'columnGap');
+    for (const p of props) {
+      const v = s[p]; if (!v || v === 'normal') continue;
+      const n = Math.abs(parseFloat(v));
+      if (!Number.isNaN(n) && !SCALE.has(Math.round(n * 100) / 100)) out.spacing.push(`${name(e)} ${p} ${v}`);
+    }
+  }
+  return out;
+}

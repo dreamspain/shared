@@ -23,7 +23,8 @@ const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); if (i === -1) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
 const baselinePath = flag('--baseline');
 const update = args.includes('--update-baseline');
-const files = args.filter((a) => a !== '--update-baseline');
+const spacing = args.includes('--spacing');
+const files = args.filter((a) => a !== '--update-baseline' && a !== '--spacing');
 if (!baselinePath || files.length === 0) {
   console.error('usage: check-css.mjs --baseline <file.json> [--update-baseline] <css files...>');
   process.exit(2);
@@ -32,6 +33,14 @@ if (!baselinePath || files.length === 0) {
 const TRANSIENT = /:(hover|active|focus|focus-visible|focus-within)\b/;
 const ALPHA = /(rgba|hsla)\(([^)]*)\)|#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{4}\b/g;
 const HEX = /#[0-9a-fA-F]{3,8}\b/g;
+const SPACING_PROP = /^(margin|padding|scroll-margin|scroll-padding)(-[a-z-]+)?$|^(row-|column-)?gap$/;
+// A length literal other than 0 and 1px: Npx / Nrem (var() and env() fallbacks are stripped first).
+const SPACING_LITERAL = /(?<![\w.-])-?(?:\d*\.)?\d+(px|rem)\b/g;
+
+function spacingLiterals(value) {
+  const bare = value.replace(/var\([^()]*(\([^()]*\))?[^()]*\)/g, '').replace(/env\([^()]*\)/g, '');
+  return [...bare.matchAll(SPACING_LITERAL)].filter((m) => !/^-?1px$|^-?0+(\.0+)?(px|rem)$/.test(m[0])).length;
+}
 const CANVAS_PROP = /^(max-width|padding-inline|padding-inline-start|padding-inline-end|padding-left|padding-right)$/;
 const PX = /(?<![\w.-])(?!0px)\d+(?:\.\d+)?px\b/;
 
@@ -86,7 +95,7 @@ function* declarations(css) {
 function scan(file) {
   const css = readFileSync(file, 'utf8');
   const isTokens = /design-tokens\/tokens\.css$|\/tokens\.css$/.test(file);
-  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], 'tiny-font': [], hex: [], canvas: [] };
+  const found = { translucency: [], gradient: [], blur: [], 'alpha-bg': [], 'tiny-font': [], hex: [], canvas: [], ...(spacing ? { spacing: [] } : {}) };
   for (const d of declarations(css)) {
     const inKeyframes = d.ctx.some((c) => /^@(-webkit-)?keyframes\b/.test(c));
     const selector = d.ctx[d.ctx.length - 1] || '';
@@ -106,6 +115,7 @@ function scan(file) {
     if ((d.prop === 'background' || d.prop === 'background-color') && alphaBelowOne(d.value) && !TRANSIENT.test(selector)) found['alpha-bg'].push(where);
     if (!isTokens) { const n = (d.value.match(HEX) || []).length; for (let k = 0; k < n; k++) found.hex.push(where); }
     const listIndent = d.prop !== 'max-width' && /(^|[\s>+~,])(ol|ul|li|dl|dd)(\.[\w-]+)*\s*$/.test(selector); // a list's marker indent, not a gutter
+    if (spacing && !isTokens && SPACING_PROP.test(d.prop)) { const n = spacingLiterals(d.value); for (let k = 0; k < n; k++) found.spacing.push(where); }
     if (!isTokens && !listIndent && CANVAS_PROP.test(d.prop) && PX.test(d.value.replace(/var\([^)]*\)/g, ''))) found.canvas.push(where);
   }
   return found;
@@ -132,7 +142,7 @@ if (update) {
   process.exit(0);
 }
 if (failures.length) {
-  console.error('Visual clarity gate FAILED (SCLT_DESIGN_PRINCIPLES_v2 §9, decorative blur ban):\n  ' + failures.join('\n  '));
+  console.error('Visual clarity gate FAILED (SCLT_DESIGN_PRINCIPLES_v2 §9, decorative blur ban; spacing = var(--tie-space-*)):\n  ' + failures.join('\n  '));
   console.error('Fix the CSS. Only lower the baseline (--update-baseline) after removing violations.');
   process.exit(1);
 }
