@@ -44,6 +44,7 @@ test("exports the complete source manifest and explicit legacy dispositions", ()
   assert.deepEqual(
     LEGACY_ROUTES,
     [
+      { match: "exactOrTrailingSlash", path: "/es", action: "redirect", status: 301, to: "home", locale: "es" },
       { match: "prefix", path: "/tie/", action: "notFound", status: 404 },
       { match: "prefix", path: "/oficina/", action: "notFound", status: 404 },
       { match: "prefix", path: "/oficinas/", action: "notFound", status: 404 },
@@ -123,8 +124,12 @@ test("exports the complete source manifest and explicit legacy dispositions", ()
 });
 
 test("constructs canonical localized paths without collapsing entity segments", () => {
-  assert.equal(pathFor("home", "en"), "/");
-  assert.equal(pathFor("home", "es"), "/es/");
+  // zhiyi 12-19: Spanish home at /, English at /en/; /es/ 301s to /.
+  assert.equal(pathFor("home", "es"), "/");
+  assert.equal(pathFor("home", "en"), "/en/");
+  assert.deepEqual(resolveLegacyPath("/es/"), { action: "redirect", status: 301, targetPath: "/" });
+  assert.deepEqual(resolveLegacyPath("/es"), { action: "redirect", status: 301, targetPath: "/" });
+  assert.equal(matchRoute("/en/")?.locale, "en");
   assert.equal(pathFor("pausedOffices", "es"), "/es/oficinas/pausadas/");
   assert.equal(pathFor("mentorTiger", "zh"), "/mentors/tiger/");
   assert.equal(pathFor("mentorTiger", "en"), "/en/mentors/tiger/");
@@ -155,7 +160,12 @@ test("returns alternates whose x-default belongs to each request override", () =
   const override = ["fr", "es"];
   const alternates = alternatesFor("guideDetail", { slug: "tie-spain-guide" }, override);
   assert.deepEqual(Object.keys(alternates), ["fr", "es", "x-default"]);
-  assert.equal(alternates["x-default"], alternates.fr);
+  // x-default = Spanish when the override has it (zhiyi 12-19), else the override's first locale.
+  assert.equal(alternates["x-default"], alternates.es);
+  assert.equal(alternatesFor("guideDetail", { slug: "tie-spain-guide" }, ["fr", "ru"])["x-default"], alternatesFor("guideDetail", { slug: "tie-spain-guide" }, ["fr", "ru"]).fr);
+  assert.equal(alternatesFor("citaPrevia")["x-default"], "https://tiehoy.com/es/cita/");
+  assert.equal(alternatesFor("home")["x-default"], "https://tiehoy.com/");
+  assert.equal(alternatesFor("mentorTiger")["x-default"], alternatesFor("mentorTiger").zh);
   throws(() => alternatesFor("privacy", undefined, ["ja"]), "invalid override locale");
   throws(() => alternatesFor("home", undefined, []), "empty override");
 });

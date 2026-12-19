@@ -24,7 +24,8 @@ export const TIEHOY_ORIGIN = "https://tiehoy.com";
 export const SCLT_ORIGIN = "https://sclt.es";
 const ALL_LOCALES = LOCALES;
 export const ROUTES = deepFreeze({
-    home: { id: "home", kind: "static", slug: "", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", scltSlug: "tie", deepLink: false },
+    // zhiyi 12-19: tiehoy.com/ shows Spanish; the English home moves to /en/ (the old /es/ 301s to /).
+    home: { id: "home", kind: "static", slug: "", defaultLocale: "es", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", scltSlug: "tie", deepLink: false },
     lote: { id: "lote", kind: "static", slug: "lote", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", deepLink: true },
     loteCheck: { id: "loteCheck", kind: "static", slug: "lote/check", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", scltSlug: "tie/consultar", deepLink: true },
     loteNotify: { id: "loteNotify", kind: "static", slug: "lote/notify", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", deepLink: false },
@@ -76,6 +77,7 @@ export const ROUTES = deepFreeze({
  * required trailing slash. These are pathname-only policies.
  */
 export const LEGACY_ROUTES = deepFreeze([
+    { match: "exactOrTrailingSlash", path: "/es", action: "redirect", status: 301, to: "home", locale: "es" },
     { match: "prefix", path: "/tie/", action: "notFound", status: 404 },
     { match: "prefix", path: "/oficina/", action: "notFound", status: 404 },
     { match: "prefix", path: "/oficinas/", action: "notFound", status: 404 },
@@ -226,6 +228,13 @@ function routeFor(id) {
 function resolveDefaultLocale(route) {
     return route.defaultLocale ?? "en";
 }
+/**
+ * The hreflang x-default locale: the route's own default when it sets one (home es, mentorTiger zh), else Spanish —
+ * the readers are in Spain (zhiyi 12-19: Spanish searchers got the English root pages). Unprefixed paths stay English.
+ */
+function resolveXDefaultLocale(route) {
+    return route.defaultLocale ?? "es";
+}
 function assertActiveLocale(route, locale) {
     if (!LOCALES.includes(locale))
         fail(`invalid locale: ${JSON.stringify(locale)}`);
@@ -322,7 +331,7 @@ export function alternatesFor(id, params, localeOverride) {
     const result = {};
     for (const locale of locales)
         result[locale] = canonicalFor(route.id, locale, params);
-    const defaultLocale = resolveDefaultLocale(route);
+    const defaultLocale = resolveXDefaultLocale(route);
     const xDefaultLocale = unique.has(defaultLocale) ? defaultLocale : locales[0];
     result["x-default"] = result[xDefaultLocale];
     return result;
