@@ -22,7 +22,7 @@ export const ROUTE_IDS = deepFreeze([
   "hubFamilyReunification", "hubInvitationLetter", "hubClave", "hubSelfEmployedTax", "guidesIndex", "guideDetail",
   "invitesIndex", "inviteDetail", "mentorsIndex", "lifeIndex", "lifeHave", "lifeNeed",
   "lifeHaveDetail", "lifeNeedDetail",
-  "mentorTiger", "privacy", "cookies", "terms", "legalNotice", "contact", "construction",
+  "mentorTiger", "privacy", "cookies", "terms", "legalNotice", "contact", "about", "construction",
 ] as const);
 export type RouteId = (typeof ROUTE_IDS)[number];
 
@@ -153,6 +153,9 @@ export const ROUTES: Readonly<Record<RouteId, RouteDefinition>> = deepFreeze({
   // Price board for every paid service (zhiyi 2026-11-14): main nav entry after Lote.
   pricing: { id: "pricing", kind: "static", slug: "pricing", esSlug: "precios", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "static", deepLink: false },
   contact: { id: "contact", kind: "static", slug: "contact", activeLocales: ALL_LOCALES, indexability: "noindex", sitemap: "never", deepLink: false },
+  // zhiyi 12-19 apply (trust layer §1): /about/. Spanish copy first; the sitemap lists it once every language has its
+  // own copy (until then other locales serve the Spanish fallback, which pageFacts marks non-indexable).
+  about: { id: "about", kind: "static", slug: "about", activeLocales: ALL_LOCALES, indexability: "indexable", sitemap: "never", deepLink: false },
   construction: { id: "construction", kind: "static", slug: "construction", activeLocales: ALL_LOCALES, indexability: "noindex", sitemap: "never", deepLink: false },
 });
 

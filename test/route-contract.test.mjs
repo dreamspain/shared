@@ -38,8 +38,8 @@ function throws(fn, message) {
 // The mandated source registry currently declares 33 IDs; this is a
 // fidelity guard so unknown routes are never invented by the producer package.
 test("exports the complete source manifest and explicit legacy dispositions", () => {
-  assert.equal(ROUTE_IDS.length, 41);
-  assert.equal(Object.keys(ROUTES).length, 41);
+  assert.equal(ROUTE_IDS.length, 42);
+  assert.equal(Object.keys(ROUTES).length, 42);
   assert.deepEqual(LOCALES, ["en", "es", "fr", "ru", "zh", "ar"]);
   assert.deepEqual(
     LEGACY_ROUTES,
@@ -416,4 +416,10 @@ test("pricing is an indexable static page at /pricing/ (es /precios/)", () => {
   assert.equal(pathFor("pricing", "ar"), "/ar/pricing/");
   assert.equal(ROUTES.pricing.indexability, "indexable");
   assert.equal(ROUTES.pricing.sitemap, "static");
+});
+
+test("about page: /about/ and /es/about/, not in the sitemap until every language has copy (12-19)", () => {
+  assert.equal(pathFor("about", "es"), "/es/about/");
+  assert.equal(pathFor("about", "en"), "/about/");
+  assert.equal(ROUTES.about.sitemap, "never");
 });
