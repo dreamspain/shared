@@ -1,0 +1,450 @@
+/* ── Slot rail — the standard ad slot of tiehoy.com and sclt.es ────────────
+   One stylesheet for both sites (zhiyi 12-20 «标准件建立好以后，各个网站里直接引用»): a site imports this file
+   and design-tokens/tokens.css, never a copy (sclt.es kept a hand-synced copy from 11-01 that drifted from tiehoy).
+   Finalized behaviour (zhiyi 10-15): quiet single card; several cards = slideshow carousel, dots «横短线+黑点+横短线»,
+   autoplay, swipe by hand — never a strip with the next card peeking. Spacing only on the --tie-space-* scale.
+   Every colour and font falls back from the page alias (--seal, --ink …) to the shared token, so a page that
+   defines no alias still renders the standard.
+   ────────────────────────────────────────────────────────────── */
+
+.th-rail { position: relative; margin: var(--tie-space-12) 0; }
+.th-rail--single { padding: 0; }
+.th-rail--carousel { padding: 0; }
+
+/* ── Slideshow carousel ────────────────────────────────────── */
+
+.th-rail-slideshow { overflow: hidden; }
+
+/* The track slides with translateX(-n·100%), which assumes left-to-right flex
+   flow. Pin the track to ltr so RTL pages (ar) keep the active card in view,
+   and restore the page direction inside each card. */
+.th-rail-track {
+  display: flex;
+  direction: ltr;
+  transition: transform 0.35s ease;
+  will-change: transform;
+}
+[dir="rtl"] .th-rail-track .th-rail-card { direction: rtl; }
+@media (prefers-reduced-motion: reduce) {
+  .th-rail-track,
+  .th-rail-dot::after,
+  .th-rail-arrow { transition: none; }
+}
+.th-rail-track .th-rail-card {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+/* ── Flip billboard (appslot on desktop) ────────────────────── */
+
+.th-rail--flip .th-rail-slideshow { height: 64px; }
+.th-rail--flip .th-rail-track { flex-direction: column; height: 100%; }
+.th-rail--flip .th-rail-track .th-rail-card { flex: 0 0 100%; }
+.th-rail--flip .th-rail-link { height: 64px; box-sizing: border-box; }
+
+/* ── Slot heading (promoslot) ───────────────────────────────── */
+
+/* Page h2 rules (e.g. .home-surface h2, .v2 .depth h2) must not restyle the
+   slot label: selector outranks them and every font property is pinned.
+   Looks like the page's own section labels (eyebrow), not a page title. */
+.th-rail.th-rail--promo h2.th-rail-heading,
+.th-rail h2.th-rail-heading {
+  margin: 0 0 var(--tie-space-8);
+  padding: 0;
+  font-family: var(--font-sans, var(--tie-sans));
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--seal, var(--tie-seal));
+}
+/* promoslot follows page content (e.g. the home galaxy): give it its own breath. */
+.th-rail.th-rail--promo { margin-top: var(--tie-space-12); }
+
+/* ── Indicator dots ─────────────────────────────────────────── */
+
+.th-rail-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: var(--tie-space-8) 0 var(--tie-space-2);
+}
+.th-rail-dots-line {
+  display: block;
+  width: 12px;
+  height: 1.5px;
+  background: var(--hair, var(--tie-hair));
+}
+.th-rail-dot {
+  appearance: none;
+  border: none;
+  background: transparent;
+  /* 24 × 24 target (WCAG 2.2 2.5.8; axe target-size, page-basics gate 11-24); the 6 px dot is unchanged. */
+  padding: var(--tie-space-8);
+  cursor: pointer;
+  line-height: 0;
+}
+.th-rail-dot::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hair, var(--tie-hair));
+  transition: background 0.2s ease;
+}
+.th-rail-dot--active::after {
+  background: var(--seal, var(--tie-seal));
+}
+
+/* ── Card ────────────────────────────────────────────────────── */
+
+.th-rail-card { position: relative; }
+
+/* Golden promo SSOT: border-left 3px, flex center, 13px padding, 64px min-height */
+.th-rail-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tie-space-8);
+  min-height: 64px;
+  /* Logical sides: in RTL the seal bar and the text start on the right (audit 11-19 AR). */
+  padding-block: var(--tie-space-8) var(--tie-space-12);
+  padding-inline: var(--tie-space-12) 0;
+  border-inline-start: 3px solid var(--seal, var(--tie-seal));
+  border-bottom: 1px solid var(--hair, var(--tie-hair));
+  text-decoration: none;
+  color: var(--seal, var(--tie-seal));
+}
+
+/* ── Sponsor label (paid) ────────────────────────────────────── */
+
+.th-rail-sponsor {
+  position: absolute;
+  top: 4px; inset-inline-end: 0;
+  font: 500 12px/1.4 var(--font-sans, var(--tie-sans));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, var(--tie-muted));
+}
+
+/* ── Icons ───────────────────────────────────────────────────── */
+
+.th-rail-apple { width: 16px; height: 16px; flex-shrink: 0; fill: currentColor; }
+.th-rail-orchid { width: 18px; height: 18px; flex-shrink: 0; object-fit: contain; }
+/* promoslot: our own category icon (no Amazon images without API access) */
+.th-rail-thumb {
+  width: 44px; height: 44px; flex-shrink: 0;
+  object-fit: contain;
+  background: var(--paper, var(--tie-paper));
+  border: 1px solid var(--hair, var(--tie-hair));
+  border-radius: 6px;
+  padding: var(--tie-space-4);
+  box-sizing: border-box;
+}
+/* citaslot: business line icon */
+.th-rail-biz { width: 18px; height: 18px; flex-shrink: 0; color: var(--seal, var(--tie-seal)); }
+
+/* ── Text ────────────────────────────────────────────────────── */
+
+.th-rail-eyebrow {
+  font: 400 21px/1 var(--font-serif, var(--tie-serif));
+}
+
+.th-rail-arrow {
+  font: 400 28px/1 var(--font-serif, var(--tie-serif));
+  margin-inline-start: auto;
+  transition: transform 0.18s ease;
+}
+.th-rail-link:hover .th-rail-arrow { transform: translateX(3px); }
+/* RTL: the arrow points the reading direction. */
+[dir="rtl"] .th-rail-arrow { transform: scaleX(-1); }
+[dir="rtl"] .th-rail-link:hover .th-rail-arrow { transform: scaleX(-1) translateX(3px); }
+
+/* ── App card — matches original TieAppBlockA visual ────────── */
+
+.th-rail-link--app .th-rail-orchid { margin-inline-start: var(--tie-space-2); }
+/* Alert cards: one line — alert name · price (seal) · store mark · →. */
+.th-rail-app-price { font: 400 21px/1 var(--font-serif, var(--tie-serif)); color: var(--seal, var(--tie-seal)); margin-inline-start: var(--tie-space-8); }
+.th-rail-mark { display: inline-flex; width: 22px; height: 22px; margin-inline-start: auto; }
+.th-rail-mark svg { width: 100%; height: 100%; }
+.th-rail-mark + .th-rail-arrow { margin-inline-start: var(--tie-space-12); }
+
+.th-rail-brand {
+  font: 400 25px/.92 var(--font-serif, var(--tie-serif));
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--ink, var(--tie-ink));
+}
+.th-rail-brand em {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--seal, var(--tie-seal));
+}
+
+/* ── Today's lote card (lote slot, desktop only, 2026-11-10) ────
+   The value is the number: office + «lote N» large, «Province · hoy»
+   small, official CWS badge right (the badge is the CTA). */
+.th-rail-link--lote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "head badge" "meta badge";
+  column-gap: var(--tie-space-12);
+  row-gap: var(--tie-space-2);
+  align-items: center;
+}
+.th-rail-lote-head {
+  grid-area: head;
+  min-width: 0;
+  line-height: 1.1;
+}
+.th-rail-lote-office {
+  font: 400 20px/1.1 var(--font-serif, var(--tie-serif));
+  letter-spacing: -0.02em;
+  color: var(--ink, var(--tie-ink));
+  margin-inline-end: var(--tie-space-8);
+}
+.th-rail-lote-num {
+  font: italic 600 20px/1.1 var(--font-serif, var(--tie-serif));
+  color: var(--seal, var(--tie-seal));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.th-rail-lote-meta {
+  grid-area: meta;
+  font: 500 12px/1.2 var(--font-sans, var(--tie-sans));
+  letter-spacing: 0.04em;
+  color: var(--muted, var(--tie-muted));
+  white-space: nowrap;
+}
+.th-rail-link--lote .th-rail-cws { grid-area: badge; }
+.th-rail-cws--small { height: 30px; width: auto; flex: none; margin-inline-start: auto; }
+.tiehoy-rail--cita-hits .th-rail-cws--small { height: 24px; margin: 0; }
+
+/* ── Chrome extension card (appslot, desktop only) ─────────────
+   瘦金 restraint: two thin lines of type, hairlines, no fills.
+   brand (ink) > tagline (spaced small caps, muted) > gratis (seal italic)
+   | hairline | official CWS badge, unmodified, kept small and apart from
+   the orchid (Google badge rules: not the primary element, keep distance). */
+
+.th-rail-link--ext {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 1px auto;
+  grid-template-areas:
+    "orchid head rule badge"
+    "orchid tags rule badge";
+  column-gap: var(--tie-space-8);
+  row-gap: var(--tie-space-4);
+  align-content: center;
+  padding-inline-end: var(--tie-space-2);
+}
+.th-rail-link--ext .th-rail-orchid { grid-area: orchid; align-self: start; margin-top: var(--tie-space-2); }
+.th-rail-ext-head {
+  grid-area: head;
+  display: flex;
+  align-items: baseline;
+  gap: var(--tie-space-8);
+  min-width: 0;
+}
+.th-rail-link--ext .th-rail-brand { font-size: 22px; }
+.th-rail-ext-free {
+  font: italic 400 14px/1 var(--font-serif, var(--tie-serif));
+  letter-spacing: 0.02em;
+  color: var(--seal, var(--tie-seal));
+  white-space: nowrap;
+}
+.th-rail-ext-tags {
+  grid-area: tags;
+  font: 500 12px/1.2 var(--font-sans, var(--tie-sans));
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted, var(--tie-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.th-rail-ext-rule {
+  grid-area: rule;
+  width: 1px;
+  height: 32px;
+  align-self: center;
+  margin-inline-start: var(--tie-space-4);
+  background: var(--hair, var(--tie-hair));
+}
+.th-rail-cws {
+  grid-area: badge;
+  height: 34px;
+  width: auto;
+  margin-inline-start: var(--tie-space-8);
+}
+
+/* Scripts without italics or with joined letters: no faux slant, no tracking. */
+:lang(zh) .th-rail-ext-free,
+:lang(ar) .th-rail-ext-free { font-style: normal; }
+:lang(zh) .th-rail-ext-tags,
+:lang(ar) .th-rail-ext-tags { letter-spacing: 0.08em; }
+:lang(ar) .th-rail-ext-tags { letter-spacing: 0; font-size: 12px; }
+
+/* ── Slot footnote (promoslot small print) ──────────────────── */
+
+.th-rail-footnote {
+  margin: var(--tie-space-8) 0 0;
+  font: 400 12px/1.4 var(--font-sans, var(--tie-sans));
+  letter-spacing: 0.02em;
+  color: var(--muted, var(--tie-muted));
+}
+.th-rail-footnote a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+
+/* ── Title (paid / generic cards) ────────────────────────────── */
+
+.th-rail-title {
+  font: 400 14px/1.3 var(--font-serif, var(--tie-serif));
+  color: var(--ink, var(--tie-ink));
+}
+
+/* ── Price (product cards) ───────────────────────────────────── */
+
+.th-rail-price {
+  margin-inline-start: auto;
+  font: 400 16px/1 var(--font-serif, var(--tie-serif));
+  color: var(--ink, var(--tie-ink));
+}
+.th-rail-price s {
+  font-size: 12px;
+  color: var(--muted, var(--tie-muted));
+  margin-inline-end: var(--tie-space-4);
+}
+.th-rail-price + .th-rail-arrow { margin-inline-start: var(--tie-space-8); }
+
+/* ── Focus ───────────────────────────────────────────────────── */
+
+.th-rail-link:focus-visible {
+  outline: 1px solid var(--seal, var(--tie-seal));
+  outline-offset: 4px;
+}
+
+/* ── Cita-hit slot (detection cards) ─────────────────────────── */
+
+.th-rail-badge {
+  position: absolute;
+  top: 4px;
+  /* Logical end: with a physical right:0 the Arabic «بدون» sat under the business icon and the card read «CL@VE»
+     (audit 11-19 P0-2). */
+  inset-inline-end: 0;
+  font: 500 12px/1.4 var(--font-sans, var(--tie-sans));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted, var(--tie-muted));
+}
+
+.th-rail-detected {
+  font: 400 12px/1.3 var(--font-sans, var(--tie-sans));
+  color: var(--muted, var(--tie-muted));
+  white-space: nowrap;
+}
+/* Age of a slot detection time (zhiyi 2026-11-22: < 24 h green, < 48 h yellow, else red — the freshness ribbon's
+   tokens). Every cita time carries it: rail cards (level from tie-api) and the cita pages (lib/cita-hits hitAgeLevel).
+   Red is bold only on a time that stands alone (a rail card, the province's big date); lists stay regular weight,
+   or a board of old times turns into a wall of bold red (zhiyi go 2026-11-22). Rules that colour a time themselves
+   read --th-age / --th-age-weight instead of being overridden. */
+.th-age--green { --th-age: var(--tie-fresh); color: var(--th-age); }
+.th-age--yellow { --th-age: var(--tie-late); color: var(--th-age); }
+.th-age--red { --th-age: var(--tie-stale); --th-age-weight: 700; color: var(--th-age); }
+.th-rail-detected.th-age--red { font-weight: 700; }
+
+.tiehoy-rail--cita-hits .th-rail-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Long office lists would make the tallest card set the carousel height. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Two-line hit card. Headline row = business + detection time; body row = "province · offices", then the
+   Cl@ve pool label + arrow. The time is the one field that differs card to card and tells the reader whether to
+   act now, so it holds the headline's far end in the cita hub's date language (serif, age colour, bold when red);
+   the pool label reads the same on most cards and steps down to a small note (zhiyi go 2026-12-03, was
+   eyebrow + pool badge / title + time since 10-30). Two wrapped flex rows, not one grid: grid columns are shared,
+   so the body row's label and store badge set the headline's widths and folded «TIE collection» in two. */
+.tiehoy-rail--cita-hits .th-rail-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--tie-space-8);
+  row-gap: 0;
+}
+.tiehoy-rail--cita-hits .th-rail-biz { order: 0; }
+/* The longest label («Autorización de regreso») wraps instead of running under the time. */
+.tiehoy-rail--cita-hits .th-rail-eyebrow { order: 1; flex: 0 1 auto; min-width: 0; text-wrap: balance; }
+.tiehoy-rail--cita-hits .th-rail-detected {
+  order: 2;
+  margin-inline-start: auto;
+  font: 400 19px/1 var(--font-serif, var(--tie-serif));
+  font-weight: var(--th-age-weight, 400);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--th-age, var(--seal, var(--tie-seal)));
+}
+/* Row break. */
+.tiehoy-rail--cita-hits .th-rail-link::after { content: ""; order: 3; flex-basis: 100%; height: 3px; }
+.tiehoy-rail--cita-hits .th-rail-title { order: 4; flex: 1 1 0; }
+/* Official casing (Cl@ve, not CL@VE) and 12 px: the live clarity gate fails text under 12 px. */
+.tiehoy-rail--cita-hits .th-rail-badge {
+  order: 5;
+  position: static;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.tiehoy-rail--cita-hits :is(.th-rail-arrow, .th-rail-cws--small) { order: 6; }
+
+/* ── promoslot card: icon | discount · category / product name | arrow ── */
+
+.th-rail--promo .th-rail-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb eyebrow arrow"
+    "thumb title arrow";
+  align-items: center;
+  column-gap: var(--tie-space-12);
+  row-gap: var(--tie-space-2);
+}
+.th-rail--promo .th-rail-thumb { grid-area: thumb; }
+.th-rail--promo .th-rail-eyebrow { grid-area: eyebrow; white-space: nowrap; padding-inline-end: 7em; }
+.th-rail--promo .th-rail-title {
+  grid-area: title;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.th-rail--promo .th-rail-arrow { grid-area: arrow; }
+.th-rail--promo .th-rail-badge { top: 9px; }
+
+/* iPadOS reports a Mac user agent: a Mac-UA slot waits for SlotRail's touch check before it shows
+   (no Mac has a touchscreen, so desktops never hide it). Without JavaScript it shows after 1.5 s. */
+@keyframes th-rail-ipad-reveal { to { visibility: visible; } }
+@media (any-pointer: coarse) {
+  .th-rail[data-ipad-check] { visibility: hidden; animation: th-rail-ipad-reveal 0s 1.5s forwards; }
+}
+
+/* ── Full-image card (promoslot v2, zhiyi 2026-11-22): the whole card is one 3:1 strip ── */
+.th-rail .th-rail-link.th-rail-link--pic {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 3 / 1;
+}
+.th-rail-pic { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Short «affiliate links» note after the promoslot heading: quiet, not part of the heading's voice. */
+.th-rail-heading .th-rail-heading-note { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted, var(--tie-muted)); }

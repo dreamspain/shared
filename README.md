@@ -7,6 +7,7 @@ Cross-project shared standard blocks and design assets.
 | Block | Source | Used in |
 |-------|--------|---------|
 | `tie-app-promo/` | TIEHoy_App_Promo_Classic_v4_Articulated | sclt.es/tie/*, tiehoy.com |
+| `slot-rail/` | Standard slot rail (component `@dreamspain/tiehoy-route-contract/slot-rail`, styles `/slot-rail.css`) | tiehoy.com, sclt.es |
 
 ## TIEHoy route contract package
 

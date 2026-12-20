@@ -333,7 +333,10 @@ test("pins the compiler and packs exactly the public package surface", () => {
   assert.equal(pack.length, 1);
   assert.deepEqual(
     pack[0].files.map((entry) => entry.path).sort(),
-    ["README.md", "design-tokens/check-css.mjs", "design-tokens/clarity-probe.mjs", "design-tokens/live-gate.mjs", "design-tokens/tokens.css", "dist/index.d.ts", "dist/index.js", "package.json"],
+    ["README.md", "design-tokens/check-css.mjs", "design-tokens/clarity-probe.mjs", "design-tokens/live-gate.mjs", "design-tokens/tokens.css", "dist/index.d.ts", "dist/index.js",
+      // Standard slot rail (12-20): component, slideshow and its one stylesheet.
+      "dist/slot-rail/SlotRail.d.ts", "dist/slot-rail/SlotRail.js", "dist/slot-rail/index.d.ts", "dist/slot-rail/index.js",
+      "dist/slot-rail/slideshow.d.ts", "dist/slot-rail/slideshow.js", "package.json", "slot-rail/slot-rail.css"].sort(),
   );
 });
 
