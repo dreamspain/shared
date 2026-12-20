@@ -34,15 +34,24 @@ const baseline = existsSync(resolve(baselineFile)) ? JSON.parse(readFileSync(res
 const next = {};
 const failures = [];
 const ZERO = new Set(['blur', 'families']); // no baseline, no ratchet: zero is the only pass
+// Playwright's default headless UA gets Cloudflare's block page on sclt.es: the gate then measured that page, not
+// ours (12-20 SCLT CI 50684013829 rolled back on the block page's 300-weight text). A real phone UA reaches the site,
+// as SCLT scripts/check-vertical-gaps.mjs learned the same day; a page that still shows the wall is «not measured».
+const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const BOT_WALL = '#cf-wrapper, #challenge-form, #cf-challenge-running, .cf-error-details';
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 });
+  const page = await browser.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, userAgent: PHONE_UA });
   for (const entry of pages) {
     const path = entry.path ?? pathFor(entry.id, entry.lang, entry.params);
     const key = entry.path ?? `${entry.id}:${entry.lang}`;
     const url = origin + path;
     await page.goto(url, { waitUntil: 'load', timeout: 45000 });
     await page.waitForTimeout(2500);
+    if (await page.locator(BOT_WALL).count()) {
+      failures.push(`not measured ${url}: Cloudflare block page, not ours`);
+      continue;
+    }
     const spacingOnly = args.includes('--spacing-only');
     const found = spacingOnly ? {} : await page.evaluate(clarityProbe);
     if (spacingOnly || args.includes('--spacing')) Object.assign(found, await page.evaluate(spacingProbe));
