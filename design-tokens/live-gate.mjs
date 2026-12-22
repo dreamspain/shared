@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { pathFor } from '../dist/index.js';
-import { clarityProbe, spacingProbe } from './clarity-probe.mjs';
+import { clarityProbe, schemaIssues, schemaProbe, spacingProbe } from './clarity-probe.mjs';
 
 const args = process.argv.slice(2);
 const argOf = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -33,7 +33,7 @@ const pages = JSON.parse(readFileSync(resolve(pagesFile), 'utf8'));
 const baseline = existsSync(resolve(baselineFile)) ? JSON.parse(readFileSync(resolve(baselineFile), 'utf8')) : {};
 const next = {};
 const failures = [];
-const ZERO = new Set(['blur', 'families']); // no baseline, no ratchet: zero is the only pass
+const ZERO = new Set(['blur', 'families', 'schema']); // no baseline, no ratchet: zero is the only pass (schema: Google ERROR = no rich result)
 // Playwright's default headless UA gets Cloudflare's block page on sclt.es: the gate then measured that page, not
 // ours (12-20 SCLT CI 50684013829 rolled back on the block page's 300-weight text). A real phone UA reaches the site,
 // as SCLT scripts/check-vertical-gaps.mjs learned the same day; a page that still shows the wall is «not measured».
@@ -54,6 +54,8 @@ try {
     }
     const spacingOnly = args.includes('--spacing-only');
     const found = spacingOnly ? {} : await page.evaluate(clarityProbe);
+    // Structured data: the helper is a module export, so it is re-declared inside the page before the probe runs.
+    if (!spacingOnly) Object.assign(found, await page.evaluate(`(${schemaIssues.toString()}); (${schemaProbe.toString()})()`));
     if (spacingOnly || args.includes('--spacing')) Object.assign(found, await page.evaluate(spacingProbe));
     next[key] = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length]));
     for (const [rule, hits] of Object.entries(found)) {

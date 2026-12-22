@@ -80,6 +80,68 @@ export function clarityProbe() {
   return out;
 }
 
+// Structured-data contract (zhiyi 12-22, GSC sclt.es «Data sets: Invalid string length in field description», Critical,
+// first detected 2026-08-24 and never caught: the zh Dataset description was 47–49 characters on 20 province pages;
+// tiehoy.com /zh/lote/soria/ carried the same error). Hand-written JSON-LD templates had no contract in any repo and
+// no gate read Google's verdict. This probe checks every <script type="application/ld+json"> against Google's hard
+// requirements for the types both sites emit; a hit is a Google ERROR → the item loses rich-result eligibility, so the
+// gate treats `schema` like `blur` / `families`: zero is the only pass.
+//   Dataset      name non-empty; description 50–5000 characters (code points); license present (Google recommended,
+//                flagged as a warning on every tiehoy province page 12-22 — a warning today, a critical tomorrow)
+//   FAQPage      every Question has a name and a non-empty acceptedAnswer.text
+//   BreadcrumbList  every ListItem has a name; every item but the last has an item/@id URL
+//   any script   must parse as JSON and carry @context schema.org
+// Pure helper for tests and for the browser probe below; `texts` = the script bodies.
+export function schemaIssues(texts) {
+  const out = [];
+  const len = (s) => (typeof s === 'string' ? [...s].length : 0);
+  const str = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' && typeof v['@value'] === 'string' ? v['@value'] : '');
+  const walk = (node, path, hit) => {
+    if (Array.isArray(node)) { node.forEach((n, i) => walk(n, `${path}[${i}]`, hit)); return; }
+    if (!node || typeof node !== 'object') return;
+    const type = Array.isArray(node['@type']) ? node['@type'].join('|') : node['@type'];
+    if (type === 'Dataset') {
+      const name = str(node.name), desc = str(node.description), n = len(desc);
+      if (!name) hit(`${path} Dataset without name`);
+      if (n < 50 || n > 5000) hit(`${path} Dataset "${name.slice(0, 40)}" description ${n} chars (Google: 50–5000)`);
+      if (!node.license) hit(`${path} Dataset "${name.slice(0, 40)}" without license`);
+    }
+    if (type === 'FAQPage') {
+      const qs = Array.isArray(node.mainEntity) ? node.mainEntity : node.mainEntity ? [node.mainEntity] : [];
+      if (!qs.length) hit(`${path} FAQPage without mainEntity`);
+      qs.forEach((q, i) => {
+        if (!str(q && q.name)) hit(`${path} FAQPage question ${i + 1} without name`);
+        const a = q && q.acceptedAnswer; const t = Array.isArray(a) ? a.map((x) => str(x && x.text)).join('') : str(a && a.text);
+        if (!t.trim()) hit(`${path} FAQPage "${str(q && q.name).slice(0, 40)}" without answer text`);
+      });
+    }
+    if (type === 'BreadcrumbList') {
+      const items = Array.isArray(node.itemListElement) ? node.itemListElement : [];
+      items.forEach((it, i) => {
+        if (!str(it && it.name)) hit(`${path} BreadcrumbList item ${i + 1} without name`);
+        const ref = it && (it.item && (typeof it.item === 'string' ? it.item : it.item['@id'] || it.item.url) || it['@id']);
+        if (i < items.length - 1 && !ref) hit(`${path} BreadcrumbList item ${i + 1} "${str(it && it.name).slice(0, 30)}" without item URL`);
+      });
+    }
+    for (const [k, v] of Object.entries(node)) if (k !== '@context' && v && typeof v === 'object') walk(v, `${path}.${k}`, hit);
+  };
+  texts.forEach((text, i) => {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { out.push(`script ${i + 1} JSON-LD does not parse: ${String(e.message || e).slice(0, 60)}`); return; }
+    const root = Array.isArray(data) ? data : [data];
+    const ctx = root.map((d) => (d && d['@context']) || (d && d['@graph'] && d['@context']));
+    if (!ctx.some((c) => typeof c === 'string' ? /schema\.org/.test(c) : c && JSON.stringify(c).includes('schema.org'))) out.push(`script ${i + 1} JSON-LD without schema.org @context`);
+    root.forEach((d, j) => walk(d && d['@graph'] ? d['@graph'] : d, `script ${i + 1}${root.length > 1 ? `[${j}]` : ''}`, (m) => out.push(m)));
+  });
+  return out;
+}
+
+// Browser side: collect the page's JSON-LD bodies and judge them. Returns { schema: [descriptors] }.
+export function schemaProbe() {
+  const texts = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent || '');
+  return { schema: schemaIssues(texts) };
+}
+
 // Rendered spacing probe (opt-in: live-gate --spacing; zhiyi apply 2026-12-06, 元要求-页面与视觉 §五): every visible
 // element's padding, block margins and flex/grid gaps must be a step of the spacing scale (tokens.css --tie-space-*).
 // Inline margins are skipped (auto centring resolves to arbitrary px). 0 and 1px (hairline offset) pass.
