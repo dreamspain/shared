@@ -46,7 +46,18 @@ try {
     const path = entry.path ?? pathFor(entry.id, entry.lang, entry.params);
     const key = entry.path ?? `${entry.id}:${entry.lang}`;
     const url = origin + path;
-    await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+    // The release host is the cita machine: a phone reconnecting on USB adds or drops a network interface and Chromium
+    // aborts the navigation with ERR_NETWORK_CHANGED (12-22: two tiehoy releases rolled back on it, both pages fine).
+    // That is the host, not the page: retry only that error, up to three times; anything else fails as before.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+        break;
+      } catch (error) {
+        if (attempt >= 3 || !String(error?.message).includes('net::ERR_NETWORK_CHANGED')) throw error;
+        await page.waitForTimeout(3000);
+      }
+    }
     await page.waitForTimeout(2500);
     if (await page.locator(BOT_WALL).count()) {
       failures.push(`not measured ${url}: Cloudflare block page, not ours`);
