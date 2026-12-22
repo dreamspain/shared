@@ -142,6 +142,13 @@ export function schemaProbe() {
   return { schema: schemaIssues(texts) };
 }
 
+// The source `page.evaluate` runs: both functions re-declared inside the page, because a module export is not in
+// scope there. (12-22: `(${fn})` alone evaluates a function expression and binds nothing — schemaProbe then threw
+// ReferenceError in SCLT CI 51014050006 and rolled the release back; this builder is unit-tested against a fake document.)
+export function schemaEvalSource() {
+  return `(() => { const schemaIssues = ${schemaIssues.toString()}; return (${schemaProbe.toString()})(); })()`;
+}
+
 // Rendered spacing probe (opt-in: live-gate --spacing; zhiyi apply 2026-12-06, 元要求-页面与视觉 §五): every visible
 // element's padding, block margins and flex/grid gaps must be a step of the spacing scale (tokens.css --tie-space-*).
 // Inline margins are skipped (auto centring resolves to arbitrary px). 0 and 1px (hairline offset) pass.

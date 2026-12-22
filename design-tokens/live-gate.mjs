@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { pathFor } from '../dist/index.js';
-import { clarityProbe, schemaIssues, schemaProbe, spacingProbe } from './clarity-probe.mjs';
+import { clarityProbe, schemaEvalSource, spacingProbe } from './clarity-probe.mjs';
 
 const args = process.argv.slice(2);
 const argOf = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
@@ -55,7 +55,7 @@ try {
     const spacingOnly = args.includes('--spacing-only');
     const found = spacingOnly ? {} : await page.evaluate(clarityProbe);
     // Structured data: the helper is a module export, so it is re-declared inside the page before the probe runs.
-    if (!spacingOnly) Object.assign(found, await page.evaluate(`(${schemaIssues.toString()}); (${schemaProbe.toString()})()`));
+    if (!spacingOnly) Object.assign(found, await page.evaluate(schemaEvalSource()));
     if (spacingOnly || args.includes('--spacing')) Object.assign(found, await page.evaluate(spacingProbe));
     next[key] = Object.fromEntries(Object.entries(found).map(([k, v]) => [k, v.length]));
     for (const [rule, hits] of Object.entries(found)) {

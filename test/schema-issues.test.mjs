@@ -4,7 +4,7 @@
 // Google's verdict.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { schemaIssues } from '../design-tokens/clarity-probe.mjs';
+import { schemaEvalSource, schemaIssues } from '../design-tokens/clarity-probe.mjs';
 
 const dataset = (description, extra = {}) => JSON.stringify({ '@context': 'https://schema.org', '@type': 'Dataset', name: 'TIE Lote 追踪 — Soria', description, license: 'https://creativecommons.org/licenses/by/4.0/', ...extra });
 
@@ -50,4 +50,14 @@ test('unparseable JSON-LD and a missing schema.org context are hits; an array ro
   assert.match(schemaIssues([arr])[0], /script 1\[1\] Dataset "b" description 5 chars/);
   const graph = JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Dataset', name: 'g', description: 'short', license: 'l' }] });
   assert.match(schemaIssues([graph])[0], /Dataset "g" description 5 chars/);
+});
+
+test('the page-side source runs standalone against a document (no module scope): hits and the empty case', () => {
+  const run = (bodies) => new Function('document', `return ${schemaEvalSource()};`)({
+    querySelectorAll: () => bodies.map((textContent) => ({ textContent })),
+  });
+  const short = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Dataset', name: 'n', description: 'short', license: 'l' });
+  assert.match(run([short]).schema[0], /description 5 chars/);
+  assert.deepEqual(run([dataset('x'.repeat(60))]), { schema: [] });
+  assert.deepEqual(run([]), { schema: [] });
 });
