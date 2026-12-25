@@ -26,7 +26,7 @@ Recibe el aviso cuando avance.  ← 21px Georgia, ink (crescendo)
 
 - Left seal bar: `2px #8A3F31`, 48px tall, anchored to brand zone
 - Bottom hairline: `1px solid #D8D5CF`
-- Background: none (inherits warm paper `#FCFBF8`)
+- Background: none (inherits paper `--tie-paper` (#FFFFFF since 2026-12-25))
 - Orchid logo: `/orchid-logo.png` 28×28, opacity 0.85, next to "TIE Hoy"
 - Apple icon: SVG path, 19×19, `fill: currentColor` (inherits seal)
 - CTA arrow: `→` with `translateX(3px)` on hover
