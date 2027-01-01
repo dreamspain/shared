@@ -17,8 +17,8 @@ export interface SlideshowTiming {
   afterInteractionMs: number;
 }
 
-/** Default pace: ad carousel and Life photos. */
-export const CAROUSEL_TIMING: SlideshowTiming = { firstDelayMs: 4000, delayMs: 4000, afterInteractionMs: 6000 };
+/** Default pace: ad carousel and Life photos. 3 s a card, 5 s after a hand move (zhiyi 2027-01-01 «调整为3s，5s»; was 4 s / 6 s). */
+export const CAROUSEL_TIMING: SlideshowTiming = { firstDelayMs: 3000, delayMs: 3000, afterInteractionMs: 5000 };
 
 export function useSlideshow(count: number, timing: SlideshowTiming) {
   const [active, setActive] = useState(0);

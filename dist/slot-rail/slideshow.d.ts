@@ -15,7 +15,7 @@ export interface SlideshowTiming {
     /** Delay after the reader moved the slideshow by hand. */
     afterInteractionMs: number;
 }
-/** Default pace: ad carousel and Life photos. */
+/** Default pace: ad carousel and Life photos. 3 s a card, 5 s after a hand move (zhiyi 2027-01-01 «调整为3s，5s»; was 4 s / 6 s). */
 export declare const CAROUSEL_TIMING: SlideshowTiming;
 export declare function useSlideshow(count: number, timing: SlideshowTiming): {
     active: number;

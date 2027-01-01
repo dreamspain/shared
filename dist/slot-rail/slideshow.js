@@ -9,8 +9,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * (its own slideshow copy, deleted) — this is the move of the existing wheel into the shared package, not a new one.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-/** Default pace: ad carousel and Life photos. */
-export const CAROUSEL_TIMING = { firstDelayMs: 4000, delayMs: 4000, afterInteractionMs: 6000 };
+/** Default pace: ad carousel and Life photos. 3 s a card, 5 s after a hand move (zhiyi 2027-01-01 «调整为3s，5s»; was 4 s / 6 s). */
+export const CAROUSEL_TIMING = { firstDelayMs: 3000, delayMs: 3000, afterInteractionMs: 5000 };
 export function useSlideshow(count, timing) {
     const [active, setActive] = useState(0);
     const [pauseReasons, setPauseReasons] = useState({ pointer: false, focus: false, hidden: false, reducedMotion: false });
