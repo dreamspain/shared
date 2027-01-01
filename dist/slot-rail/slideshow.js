@@ -77,6 +77,14 @@ export function useSlideshow(count, timing) {
     };
     return { active, goTo, pauseHandlers, swipeHandlers };
 }
+/** The most dots one row holds on a 402 px phone (22 px per dot target + the two 12 px lines); more cards = a counter
+ * «‹ 3 / 109 ›» in the same line motif (zhiyi 01-01 采纳 «把轮播小圆点改成计数，让卡片能超过 10 张»). */
+export const SLIDE_DOTS_MAX = 14;
 export function SlideDots({ count, active, onSelect, groupLabel, itemLabel, }) {
+    if (count > SLIDE_DOTS_MAX) {
+        const prev = (active - 1 + count) % count;
+        const next = (active + 1) % count;
+        return (_jsxs("div", { className: "th-rail-dots th-rail-dots--counter", "aria-label": groupLabel, role: "group", children: [_jsx("span", { className: "th-rail-dots-line", "aria-hidden": "true" }), _jsx("button", { className: "th-rail-step", onClick: () => onSelect(prev), "aria-label": itemLabel(prev), type: "button", children: "\u2039" }), _jsx("span", { className: "th-rail-count", "aria-hidden": "true", children: `${active + 1} / ${count}` }), _jsx("button", { className: "th-rail-step", onClick: () => onSelect(next), "aria-label": itemLabel(next), type: "button", children: "\u203A" }), _jsx("span", { className: "th-rail-dots-line", "aria-hidden": "true" })] }));
+    }
     return (_jsxs("div", { className: "th-rail-dots", "aria-label": groupLabel, role: "group", children: [_jsx("span", { className: "th-rail-dots-line", "aria-hidden": "true" }), Array.from({ length: count }, (_, i) => (_jsx("button", { className: `th-rail-dot${i === active ? " th-rail-dot--active" : ""}`, onClick: () => onSelect(i), "aria-label": itemLabel(i), "aria-current": i === active ? "true" : "false", type: "button" }, i))), _jsx("span", { className: "th-rail-dots-line", "aria-hidden": "true" })] }));
 }

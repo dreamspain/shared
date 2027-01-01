@@ -5,5 +5,5 @@
  */
 export { SlotRail, formatDetectedAt, formatDetectedDay, formatDetectedClock, resetPageViewForTests } from "./SlotRail.js";
 export type { AdSlot, AdSlotCard, SlotRailSite } from "./SlotRail.js";
-export { CAROUSEL_TIMING, SlideDots, useSlideshow } from "./slideshow.js";
+export { CAROUSEL_TIMING, SLIDE_DOTS_MAX, SlideDots, useSlideshow } from "./slideshow.js";
 export type { SlideshowTiming } from "./slideshow.js";

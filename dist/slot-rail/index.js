@@ -4,4 +4,4 @@
  * moved tiehoy SlotRail / Slideshow wheel; app/lib/slots.ts (slot parsing per site) stays with each site.
  */
 export { SlotRail, formatDetectedAt, formatDetectedDay, formatDetectedClock, resetPageViewForTests } from "./SlotRail.js";
-export { CAROUSEL_TIMING, SlideDots, useSlideshow } from "./slideshow.js";
+export { CAROUSEL_TIMING, SLIDE_DOTS_MAX, SlideDots, useSlideshow } from "./slideshow.js";

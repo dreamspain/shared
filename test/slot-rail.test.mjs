@@ -30,6 +30,20 @@ test("several cards turn as the finalized carousel with dots (zhiyi 10-15), neve
   assert.match(html, /aria-label="Slide 2"/);
 });
 
+test("more cards than one dot row holds: the same two lines around «‹ 1 / 15 ›» (zhiyi 01-01), up to 14 stay dots", () => {
+  const cards = (n) => Array.from({ length: n }, (_, i) => topicCard(`c${i}`, `Card ${i}`, "X"));
+  const dots = render({ context: "hub", layout: "carousel", cards: cards(14) });
+  assert.equal((dots.match(/class="th-rail-dot( |")/g) || []).length, 14);
+  assert.doesNotMatch(dots, /th-rail-count/);
+  const counter = render({ context: "hub", layout: "carousel", cards: cards(15) });
+  assert.match(counter, /class="th-rail-dots th-rail-dots--counter"/);
+  assert.match(counter, /<span class="th-rail-count" aria-hidden="true">1 \/ 15<\/span>/);
+  assert.equal((counter.match(/class="th-rail-dot( |")/g) || []).length, 0, "no dot row past 14");
+  assert.match(counter, /aria-label="Slide 15"[^>]*>‹</, "back from the first card goes to the last");
+  assert.match(counter, /aria-label="Slide 2"[^>]*>›</);
+  assert.equal((counter.match(/th-rail-dots-line/g) || []).length, 2, "the finalized line motif stays");
+});
+
 test("sclt.es shows no amount on alert cards; tiehoy does", () => {
   const alert = { id: "ext", type: "app", source: "owned", lang: "es", eyebrow: "Alerta de lote", title: "", badge: "Chrome",
     price: { current: "3,99 €", currency: "EUR" }, icon: { type: "cws-badge", url: "https://x/badge.png" },

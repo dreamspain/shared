@@ -31,6 +31,9 @@ export declare function useSlideshow(count: number, timing: SlideshowTiming): {
         onTouchEnd: (e: TouchEvent) => void;
     };
 };
+/** The most dots one row holds on a 402 px phone (22 px per dot target + the two 12 px lines); more cards = a counter
+ * «‹ 3 / 109 ›» in the same line motif (zhiyi 01-01 采纳 «把轮播小圆点改成计数，让卡片能超过 10 张»). */
+export declare const SLIDE_DOTS_MAX = 14;
 export declare function SlideDots({ count, active, onSelect, groupLabel, itemLabel, }: {
     count: number;
     active: number;

@@ -100,6 +100,29 @@
   background: var(--seal, var(--tie-seal));
 }
 
+/* More cards than one dot row holds: «‹ 3 / 109 ›» between the same two lines (zhiyi 01-01). */
+.th-rail-step {
+  appearance: none;
+  border: none;
+  background: transparent;
+  /* 24 × 24 target like the dots. */
+  min-width: var(--tie-space-24);
+  min-height: var(--tie-space-24);
+  padding: 0 var(--tie-space-8);
+  cursor: pointer;
+  color: var(--muted, var(--tie-muted));
+  font: inherit;
+  font-size: 16px;
+  line-height: var(--tie-space-24);
+}
+.th-rail-count {
+  color: var(--ink, var(--tie-ink));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tie-space-24);
+  white-space: nowrap;
+}
+
 /* ── Card ────────────────────────────────────────────────────── */
 
 .th-rail-card { position: relative; }

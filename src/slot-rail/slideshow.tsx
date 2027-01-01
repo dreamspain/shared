@@ -91,6 +91,10 @@ export function useSlideshow(count: number, timing: SlideshowTiming) {
   return { active, goTo, pauseHandlers, swipeHandlers };
 }
 
+/** The most dots one row holds on a 402 px phone (22 px per dot target + the two 12 px lines); more cards = a counter
+ * «‹ 3 / 109 ›» in the same line motif (zhiyi 01-01 采纳 «把轮播小圆点改成计数，让卡片能超过 10 张»). */
+export const SLIDE_DOTS_MAX = 14;
+
 export function SlideDots({
   count,
   active,
@@ -104,6 +108,19 @@ export function SlideDots({
   groupLabel: string;
   itemLabel: (i: number) => string;
 }) {
+  if (count > SLIDE_DOTS_MAX) {
+    const prev = (active - 1 + count) % count;
+    const next = (active + 1) % count;
+    return (
+      <div className="th-rail-dots th-rail-dots--counter" aria-label={groupLabel} role="group">
+        <span className="th-rail-dots-line" aria-hidden="true" />
+        <button className="th-rail-step" onClick={() => onSelect(prev)} aria-label={itemLabel(prev)} type="button">‹</button>
+        <span className="th-rail-count" aria-hidden="true">{`${active + 1} / ${count}`}</span>
+        <button className="th-rail-step" onClick={() => onSelect(next)} aria-label={itemLabel(next)} type="button">›</button>
+        <span className="th-rail-dots-line" aria-hidden="true" />
+      </div>
+    );
+  }
   return (
     <div className="th-rail-dots" aria-label={groupLabel} role="group">
       <span className="th-rail-dots-line" aria-hidden="true" />
